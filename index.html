@@ -68,7 +68,7 @@ button:disabled{opacity:.52;cursor:default}
 .game:has(.back-to-farm:not([hidden])) .place{display:block}
 .scene .hint{bottom:calc(var(--edge) + var(--deck));left:50%;transform:translateX(-50%);min-width:65px;text-align:center}
 .back-to-farm{position:absolute;top:calc(var(--edge) + 64px);right:var(--edge);z-index:1}
-.hotbar{position:absolute;z-index:1;bottom:var(--edge);left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(9,minmax(0,1fr));width:min(660px,calc(100% - 170px));gap:4px;padding:5px;border-radius:13px}
+.hotbar{position:absolute;z-index:1;bottom:var(--edge);left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(11,minmax(0,1fr));width:min(760px,calc(100% - 170px));gap:4px;padding:5px;border-radius:13px}
 .slot{display:grid;justify-items:center;align-content:center;gap:2px;position:relative;min-width:0;height:52px;padding:5px 2px 3px;border:1px solid #f4ebcf26;border-radius:8px;background:#fff5d913;color:var(--white);transition:background-color .16s,border-color .16s}
 .slot:hover{background:#fff5d92e}
 .slot[aria-pressed=true]{background:#dce9c6;color:#234335;border-color:#f2f2c5;box-shadow:inset 0 2px #fff8d8}
@@ -353,13 +353,16 @@ const CROPS = {
   wheat: { name:'Trigo', days:1, buy:6, sell:11, color:'#efc65d', dark:'#bd853b' },
   carrot: { name:'Cenoura', days:2, buy:14, sell:28, color:'#f49343', dark:'#c45a32' },
   tomato: { name:'Tomate', days:3, buy:28, sell:39, color:'#ee6f52', dark:'#af443a', regrow:2 },
-  strawberry: { name:'Morango', days:4, buy:44, sell:93, color:'#ed6682', dark:'#ae405d' }
+  strawberry: { name:'Morango', days:4, buy:44, sell:93, color:'#ed6682', dark:'#ae405d' },
+  corn: { name:'Milho', days:3, buy:22, sell:47, color:'#f5d34f', dark:'#c99a2e' },
+  pumpkin: { name:'Abóbora', days:5, buy:52, sell:128, color:'#e8842f', dark:'#b4561f' }
 };
 const CROP_IDS = Object.keys(CROPS);
 const ITEMS = [
   ['hoe','Enxada'], ['can','Regador'], ...CROP_IDS.map(id => [id,CROPS[id].name]),
   ['fertilizer','Adubo'], ['hand','Mãos'], ['basket','Cesta']
 ];
+const SLOT_KEYS = ['1','2','3','4','5','6','7','8','9','0','-','='];
 const UPGRADES = {
   copper: { name:'Regador de Cobre', icon:'can', price:180, note:'Rega 3×1 e comporta 30 unidades de água.' },
   betterHoe: { name:'Enxada Melhorada', icon:'hoe', price:125, note:'Cada uso passa a gastar 2 de energia.' }
@@ -404,7 +407,9 @@ const ANIMAL_TYPES = {
 const RECIPES={
   bread:{name:'Pão rústico', icon:'bread', sell:43, minutes:90, ingredients:[{flour:2},{wheat:3}]},
   cheese:{name:'Queijo da fazenda', icon:'cheese', sell:56, minutes:150, ingredients:[{cow:2},{goat:2},{cow:1,goat:1}]},
-  jam:{name:'Geleia de morango', icon:'jam', sell:148, minutes:180, ingredients:[{strawberry:1,bee:1}]}
+  jam:{name:'Geleia de morango', icon:'jam', sell:148, minutes:180, ingredients:[{strawberry:1,bee:1}]},
+  cornbread:{name:'Broa de milho', icon:'cornbread', sell:98, minutes:120, ingredients:[{corn:2,flour:1},{corn:2,chicken:1}]},
+  pumpkinpie:{name:'Torta de abóbora', icon:'pumpkinpie', sell:205, minutes:200, ingredients:[{pumpkin:1,flour:1,chicken:1},{pumpkin:1,flour:2}]}
 };
 const MILL_GOODS={flour:{name:'Farinha de trigo',icon:'flour',sell:12}};
 const PRODUCT_IDS=[...Object.keys(ANIMAL_TYPES).filter(id=>ANIMAL_TYPES[id].product),...Object.keys(RECIPES),...Object.keys(MILL_GOODS)];
@@ -441,7 +446,7 @@ const MISSIONS=[
   {id:'farmDecor', name:'Do seu jeito', goal:'Posicione três decorações.', target:3, count:s=>s.placements.filter(item=>!BUILD_CATALOG[item.type].w).length, reward:{coins:32,seeds:{carrot:3}}},
   {id:'craftSix', name:'Dias de fornada', goal:'Retire 6 produtos da padaria.', target:6, count:s=>Object.values(s.records.crafted).reduce((a,b)=>a+b,0), reward:{coins:75,seeds:{wheat:6}}},
   {id:'fiveOrders', name:'Fornecedor da vila', goal:'Entregue 5 encomendas.', target:5, count:s=>s.records.deliveries, reward:{coins:110,feed:10}},
-  {id:'fullMenu', name:'Cardápio completo', goal:'Retire um produto de cada receita.', target:3, count:s=>Object.keys(s.records.crafted).length, reward:{coins:120,fertilizer:3}},
+  {id:'fullMenu', name:'Cardápio completo', goal:'Retire um produto de cada receita.', target:Object.keys(RECIPES).length, count:s=>Object.keys(s.records.crafted).length, reward:{coins:120,fertilizer:3}},
   {id:'savings', name:'Reservas da fazenda', goal:'Chegue a $500 em caixa.', target:500, count:s=>s.peakMoney, reward:{coins:70,seeds:{strawberry:2}}},
   {id:'allLands', name:'De ponta a ponta', goal:'Compre os três terrenos de expansão.', target:3, count:s=>Object.keys(s.lots).length, reward:{coins:150,feed:12,fertilizer:3}}
 ];
@@ -501,7 +506,7 @@ const BUILD_CATALOG={
   greenhouse:{name:'Estufa',price:105,w:4,h:3,group:'production',note:'Cultive em 12 canteiros com irrigação própria.',feature:'irrigation'},
   workshop:{name:'Oficina',price:90,w:4,h:3,group:'production',note:'Prepare composto e ração na bancada.',feature:'crafting'},
   mill:{name:'Moinho de vento',price:115,w:3,h:3,group:'production',note:'Triture trigo e use a farinha para assar pão.',feature:'grind'},
-  bakehouse:{name:'Casa do forno',price:95,w:3,h:2,group:'production',note:'Asse pães na fila da padaria.',feature:'workbench',interior:'bakery',recipes:['bread']},
+  bakehouse:{name:'Casa do forno',price:95,w:3,h:2,group:'production',note:'Asse pães, broas e tortas na fila da padaria.',feature:'workbench',interior:'bakery',recipes:['bread','cornbread','pumpkinpie']},
   dairy:{name:'Queijaria',price:130,w:4,h:3,group:'production',note:'Transforme leite de vaca ou cabra em queijo.',feature:'workbench',interior:'bakery',recipes:['cheese']},
   preservery:{name:'Casa de conservas',price:118,w:3,h:3,group:'production',note:'Prepare geleia de morango com mel.',feature:'workbench',interior:'bakery',recipes:['jam']},
   feedbarn:{name:'Fábrica de ração',price:75,w:3,h:2,group:'production',note:'Moa trigo para produzir ração.',feature:'crafting',interior:'workshop',supplies:['ration']},
@@ -536,7 +541,14 @@ const BUILD_CATALOG={
   pinwheel:{name:'Cata-vento',price:16,note:'Gira mais rápido nos dias de vento.'},
   birdhouse:{name:'Casinha de pássaro',price:20,note:'Um passarinho vem visitar de vez em quando.'},
   fruittree:{name:'Árvore frutífera',price:28,note:'Laranjeira pequena que balança com a brisa.'},
-  well:{name:'Poço decorativo',price:24,note:'Poço de pedra com balde e telhadinho.'}
+  well:{name:'Poço decorativo',price:24,note:'Poço de pedra com balde e telhadinho.'},
+  sunflowers:{name:'Girassóis',price:12,note:'Girassóis altos que balançam com o vento.'},
+  flowerarch:{name:'Arco de flores',price:30,note:'Arco de madeira coberto de rosas.'},
+  cart:{name:'Carroça',price:34,note:'Carroça de madeira carregada de legumes.'},
+  logpile:{name:'Pilha de lenha',price:10,note:'Lenha cortada para o inverno.'},
+  barrels:{name:'Barris',price:13,note:'Barris de carvalho com aros de ferro.'},
+  mailbox:{name:'Caixa de correio',price:9,note:'A bandeirinha sobe quando chega carta.'},
+  minipond:{name:'Laguinho',price:38,note:'Pequeno lago com um patinho nadando.'}
 };
 const BUILD_SECTIONS={buildings:'Todas',production:'Produção',storage:'Estoque',homes:'Moradia',services:'Serviços',decor:'Decoração'};
 const WORKSHOP_RECIPES={
@@ -582,7 +594,7 @@ function starterGarden() {
 function freshState() {
   return {
     version:1, day:1, minute:START_MINUTE, money:95, peakMoney:95, energy:MAX_ENERGY, water:BASE_WATER,
-    seeds:{wheat:8,carrot:4,tomato:2,strawberry:1}, harvest:dictionary(), shipping:dictionary(),
+    seeds:{...dictionary(),wheat:8,carrot:4,tomato:2,strawberry:1}, harvest:dictionary(), shipping:dictionary(),
     soldToday:dictionary(), spentToday:0, fertilizer:0, upgrades:{copper:false,betterHoe:false}, harvested:0,
     soil:starterGarden(), player:{x:12.5*TILE,y:10.5*TILE,dir:3}, selected:0, scene:'farm', lots:{},
     animals:[{id:1,type:'chicken',fed:false,ready:false,active:false}], feed:8, productStock:{}, shippingProducts:{}, soldProductsToday:{},
@@ -602,8 +614,10 @@ function loadState() {
     const saved = JSON.parse(storageRead(SAVE_KEY));
     if (saved?.version === 1 && saved.soil && saved.player && saved.seeds && saved.day >= 1) {
       const {animalStock,shippingAnimals,soldAnimalsToday,...progress}=saved;
-      return {...freshState(),animals:[],productStock:animalStock??{},shippingProducts:shippingAnimals??{},
+      const loaded={...freshState(),animals:[],productStock:animalStock??{},shippingProducts:shippingAnimals??{},
         soldProductsToday:soldAnimalsToday??{},...progress,profile:normalizedProfile(saved.profile)};
+      for(const field of ['seeds','harvest','shipping','soldToday']) loaded[field]={...dictionary(),...loaded[field]};
+      return loaded;
     }
   } catch { /* Um arquivo inválido pode ser substituído por um novo jogo. */ }
   return freshState();
@@ -977,6 +991,12 @@ function sprite(c,name,onDark=false) {
       p(7,4,5,2,'#ffe28d');p(6,8,2,1,'#a8723d');p(10,10,2,1,'#a8723d');break;
     case 'jam':
       p(5,3,7,2,'#be8b52');p(4,5,9,8,'#9e4d51');p(5,6,7,6,'#c96168');p(5,8,7,3,'#f8da9c');p(8,8,2,2,'#d27161');break;
+    case 'cornbread':
+      p(3,6,11,7,'#b77a30');p(4,5,9,7,'#e6b44a');p(5,5,7,2,'#f7d775');
+      p(6,8,1,1,'#c98a32');p(9,7,1,1,'#c98a32');p(11,9,1,1,'#c98a32');p(7,10,1,1,'#c98a32');break;
+    case 'pumpkinpie':
+      p(2,9,12,4,'#a8743f');p(3,7,10,3,'#d0974f');p(4,6,8,3,'#e07a2e');
+      p(5,6,6,1,'#f2a45a');p(7,4,2,2,'#fff1d6');p(3,12,10,1,'#86592f');break;
   }
 }
 function paintIcon(element,name) {
@@ -1482,6 +1502,13 @@ function plant(c,id,stage,x,y) {
   } else if(id==='carrot') {
     p(-4,-5,8,3,crop.dark);p(-3,-6,7,3,crop.color);p(-2,-3,4,3,crop.color);p(-1,0,2,2,crop.dark);
     p(-3,-10,3,4,'#80a64e');p(1,-11,3,5,'#5b9049');
+  } else if(id==='corn') {
+    p(-1,-14,2,14,'#4f8242');
+    for(const a of [-4,2]) { p(a,-11,3,7,crop.dark);p(a,-11,2,6,crop.color);p(a+(a<0?-1:2),-10,2,6,'#7fae55'); }
+    p(-1,-15,2,2,'#e6cf8a');
+  } else if(id==='pumpkin') {
+    p(-6,-6,12,6,crop.dark);p(-5,-7,10,6,crop.color);p(-1,-7,2,6,crop.dark);p(-3,-6,2,2,'#f7b065');
+    p(-1,-9,2,2,'#5f7a37');p(-7,-9,4,2,'#6fa24e');p(3,-10,4,2,'#5b9049');
   } else {
     for(const [a,b] of [[-6,-8],[1,-10],[-2,-4]]) {
       p(a,b,6,4,crop.dark);p(a+1,b-1,4,5,crop.color);p(a+1,b,2,1,'#ffb08c');
@@ -1950,6 +1977,30 @@ function gardenPlant(x,y,patch) {
   const stage=cropStage(patch);
   if(stage<2) { plant(ctx,patch.crop,stage,x,y); return; }
   const crop=CROPS[patch.crop];
+  if(patch.crop==='pumpkin'){
+    const sway=Math.sin(ambientTime()*1.5+x*.05)*.8;
+    for(const [dx,dy] of [[-7,-1],[6,-3],[0,4]]){
+      ellipse(ctx,x+dx+sway,y+dy-2,4.5,2.2,'#5d9442');ellipse(ctx,x+dx+sway+1,y+dy-3,3,1.4,'#8fbf58');
+    }
+    if(stage===3) for(const [dx,dy,r] of [[-3,1,5.5],[5,-1,4.2]]){
+      ellipse(ctx,x+dx,y+dy,r+1,r*.72,crop.dark);ellipse(ctx,x+dx-.6,y+dy-.6,r,r*.62,crop.color);
+      ellipse(ctx,x+dx-1.6,y+dy-1.6,r*.35,r*.25,'#f8bf78');rect(ctx,x+dx-.5,y+dy-r*.75-2,1.6,2.5,'#5f7a37');
+    }
+    return;
+  }
+  if(patch.crop==='corn'){
+    for(const [dx,dy] of [[-5,-2],[4,-3],[0,3]]){
+      const sway=Math.sin(ambientTime()*1.7+x*.04+dx*.2)*(1+weatherFor().wind);
+      const h=stage===3?20:13;
+      strokeLine(ctx,[[x+dx,y+dy],[x+dx+sway*.5,y+dy-h*.6],[x+dx+sway,y+dy-h]],'#4e8340',1.8);
+      ellipse(ctx,x+dx-3+sway*.3,y+dy-h*.4,4,1.3,'#76a94c');ellipse(ctx,x+dx+3+sway*.5,y+dy-h*.6,4,1.3,'#8dbb55');
+      if(stage===3){
+        ellipse(ctx,x+dx+2+sway*.5,y+dy-h*.55,1.8,3.6,crop.dark);ellipse(ctx,x+dx+1.7+sway*.5,y+dy-h*.57,1.3,3,crop.color);
+        strokeLine(ctx,[[x+dx+sway,y+dy-h],[x+dx+sway+1.5,y+dy-h-3]],'#e6cf8a',1);
+      }
+    }
+    return;
+  }
   for(const [dx,dy,flip] of [[-6,-2,1],[4,-4,-1],[1,3,1]]){
     const px=x+dx,py=y+dy,height=7+(stage===3?3:0)+(flip===1?1:0);
     const sway=Math.sin(ambientTime()*1.8+x*.045+y*.031+dx*.19)*(.9+weatherFor().wind);
@@ -2698,6 +2749,13 @@ function drawWeather() {
       ctx.lineTo(x+4,y+9+rand(n,55,12)*7);
     }
     ctx.strokeStyle='#e2f4f297';ctx.lineWidth=1;ctx.stroke();
+    for(let n=0;n<40;n++){
+      const p=(time*2.2+rand(n,88,9))%1;
+      const x=camera.x+rand(n,Math.floor(time*2.2+rand(n,88,9)),31)*viewport.width;
+      const y=camera.y+rand(n,Math.floor(time*2.2+rand(n,88,9)),37)*viewport.height;
+      ctx.beginPath();ctx.ellipse(x,y,1+p*5,.5+p*2,0,0,Math.PI*2);
+      ctx.strokeStyle='rgba(225,242,240,'+((1-p)*.5)+')';ctx.lineWidth=.7;ctx.stroke();
+    }
   } else if(weather.mist) {
     const drift=22*Math.sin(time*.32);
     const fog=ctx.createLinearGradient(0,camera.y,0,camera.y+viewport.height);
@@ -2747,6 +2805,41 @@ function drawAmbientLife() {
       ellipse(ctx,x-1.6*flap,y,2.4*flap+.4,1.7,color);
       ellipse(ctx,x+1.6*flap,y,2.4*flap+.4,1.7,color);
       rect(ctx,x-.4,y-1,.8,2.4,'#3c3530');
+    }
+  }
+  if(light.sun>.25){
+    for(const {x:tx,y:ty} of pondTiles){
+      if((tx*7+ty*3)%5) continue;
+      const tw=Math.sin(time*3.2+tx*1.3+ty*2.1);
+      if(tw<.75) continue;
+      const [x,y]=iso((tx+.3+rand(tx,ty,61)*.4)*TILE,(ty+.3+rand(tx,ty,63)*.4)*TILE);
+      if(!viewContains(x,y,8)) continue;
+      const s=(tw-.75)*12*light.sun,color='rgba(255,252,225,'+Math.min(1,s*.4)+')';
+      strokeLine(ctx,[[x-s,y],[x+s,y]],color,.8);strokeLine(ctx,[[x,y-s*.6],[x,y+s*.6]],color,.8);
+    }
+  }
+  if(!weather.rain&&light.night<.5){
+    const cycle=(time*.035)%1,startX=-WIDTH*.3+cycle*WIDTH*1.8,startY=HEIGHT*(.2+rand(Math.floor(time*.035),1,77)*.6);
+    for(let n=0;n<6;n++){
+      const wx=startX-(n%3)*22-n*6,wy=startY+(n%2?14:-14)*Math.ceil(n/2)*.6;
+      const [gx,gy]=iso(wx,wy);
+      const [x,y]=iso(wx,wy,120);
+      if(viewContains(gx,gy,20)) ellipse(ctx,gx+30,gy+14,3,1.2,'rgba(28,50,40,'+(.18*light.sun)+')');
+      if(!viewContains(x,y,20)) continue;
+      const flap=Math.sin(time*11+n*1.3)*3;
+      strokeLine(ctx,[[x-5,y-flap],[x,y],[x+5,y-flap]],'#2f3a36',1.3);
+    }
+  }
+  if(weather.wind>.9||light.dusk>.3){
+    const leaves=['#d98b3a','#c9a43f','#8fb153','#b8643a'];
+    for(let n=0;n<10;n++){
+      const span=WIDTH*1.2;
+      const wx=((rand(n,13,601)*span+time*(18+weather.wind*22))%span)-WIDTH*.1;
+      const wy=rand(n,17,603)*HEIGHT+Math.sin(time*1.4+n)*14;
+      const [x,y]=iso(wx,wy,10+Math.sin(time*2+n*2)*8);
+      if(!viewContains(x,y,8)) continue;
+      ctx.save();ctx.translate(x,y);ctx.rotate(time*3+n);
+      ellipse(ctx,0,0,2.4,1.1,leaves[n%4]);ctx.restore();
     }
   }
   if(light.night>.25){
@@ -2986,7 +3079,7 @@ function refreshUI() {
     const count=itemCount(ITEMS[index][0]);
     const name=itemName(index);
     slot.setAttribute('aria-pressed',index===state.selected);
-    slot.setAttribute('aria-label',(index+1)+'. '+name+(count===''?'':', '+count+' unidades'));
+    slot.setAttribute('aria-label','Tecla '+SLOT_KEYS[index]+'. '+name+(count===''?'':', '+count+' unidades'));
     slot.title=name;
     slot.querySelector('.slot-count').textContent=count;
   });
@@ -4007,6 +4100,75 @@ function drawPlacedProp(item,x,y,c=ctx,animate=true) {
       polygon(c,[[x-12,y-24],[x,y-31],[x+12,y-24]],'#8e4c3a');
       rect(c,x-.5,y-24,1,6+Math.sin(t*1.4)*1,'#5b4a3a');
       rect(c,x-2,y-18+Math.sin(t*1.4)*1,5,4,'#8b6a45');
+      return;
+    case 'sunflowers':
+      for(const [a,b,h] of [[-6,1,24],[1,-2,29],[7,2,21]]){
+        const sway=Math.sin(t*1.8+a+item.id)*(.8+wind*1.4);
+        strokeLine(c,[[x+a,y+b],[x+a+sway,y+b-h]],'#4f8a3c',1.6);
+        ellipse(c,x+a-3+sway*.5,y+b-h*.45,3,1.4,'#6ea44a');
+        for(let k=0;k<8;k++){
+          const ang=k*Math.PI/4;
+          ellipse(c,x+a+sway+Math.cos(ang)*3.6,y+b-h+Math.sin(ang)*3.6,1.8,1.8,'#f6c537');
+        }
+        ellipse(c,x+a+sway,y+b-h,2.6,2.6,'#6b4425');
+      }
+      return;
+    case 'flowerarch':
+      rect(c,x-12,y-28,3,28,'#8a6440');rect(c,x+9,y-28,3,28,'#8a6440');
+      c.save();c.beginPath();c.arc(x,y-28,10.5,Math.PI,0);c.lineWidth=3;c.strokeStyle='#8a6440';c.stroke();c.restore();
+      for(let k=0;k<14;k++){
+        const ang=Math.PI+k*Math.PI/13,px=x+Math.cos(ang)*10.5,py=y-28+Math.sin(ang)*10.5;
+        ellipse(c,px,py,3,2.6,'#5f9447');
+        if(k%2) ellipse(c,px,py-1,1.7,1.7,k%4===1?'#ea6c87':'#f7d0dc');
+      }
+      for(const side of [-10.5,10.5]) for(let z=4;z<26;z+=6){
+        ellipse(c,x+side,y-z,2.6,2.2,'#5f9447');ellipse(c,x+side+.5,y-z-1,1.4,1.4,'#ea6c87');
+      }
+      return;
+    case 'cart':
+      polygon(c,[[x-14,y-10],[x+8,y-16],[x+15,y-11],[x-7,y-5]],'#a0703f');
+      polygon(c,[[x-14,y-10],[x-7,y-5],[x-7,y-1],[x-14,y-6]],'#7d5530');
+      polygon(c,[[x-7,y-5],[x+15,y-11],[x+15,y-7],[x-7,y-1]],'#8c6136');
+      for(const [a,b,color] of [[-6,-12,'#e8842f'],[0,-14,'#f5d34f'],[5,-13,'#ee6f52'],[-2,-10,'#7fae55']]) ellipse(c,x+a,y+b,3,2.3,color);
+      for(const a of [-9,10]){
+        ellipse(c,x+a,y-1+(a>0?-5:0),4.5,4.5,'#5b4330');ellipse(c,x+a,y-1+(a>0?-5:0),3,3,'#b58a5a');
+        ellipse(c,x+a,y-1+(a>0?-5:0),1,1,'#5b4330');
+      }
+      strokeLine(c,[[x+15,y-9],[x+24,y-12]],'#7d5530',1.6);
+      return;
+    case 'logpile':
+      for(const [a,b] of [[-7,0],[-1,-2],[5,-4],[-4,-6],[2,-8]]){
+        rect(c,x+a-6,y+b-4,12,5,'#7a5536');ellipse(c,x+a+6,y+b-1.5,2.6,2.6,'#d9b178');
+        ellipse(c,x+a+6,y+b-1.5,1.2,1.2,'#b68953');
+      }
+      return;
+    case 'barrels':
+      for(const [a,b] of [[-6,1],[5,0],[0,-7]]){
+        rect(c,x+a-5,y+b-12,10,12,'#8f5e35');rect(c,x+a-5,y+b-10,10,1.5,'#4d4844');rect(c,x+a-5,y+b-4,10,1.5,'#4d4844');
+        ellipse(c,x+a,y+b-12,5,2,'#b27c48');ellipse(c,x+a,y+b-12,3.5,1.2,'#9a6a3c');
+        rect(c,x+a-3,y+b-11,1,10,'#a8743f');
+      }
+      return;
+    case 'mailbox': {
+      rect(c,x-1,y-16,3,16,'#6f5038');
+      rect(c,x-6,y-22,12,7,'#3f6f8f');ellipse(c,x,y-22,6,2.6,'#4f86a8');
+      const up=Math.sin(t*.4+item.id)>.2;
+      if(up){rect(c,x+6,y-29,1.5,9,'#555');rect(c,x+7,y-29,4,3,'#d9483b');}
+      else {rect(c,x+6,y-21,7,1.5,'#555');rect(c,x+11,y-23,3,3,'#d9483b');}
+      return;
+    }
+    case 'minipond': {
+      ellipse(c,x,y,15,7.5,'#8c8775');ellipse(c,x,y-1,13,6,'#4b8fa3');ellipse(c,x-2,y-2,9,3.6,'#6fb3c3');
+      for(const a of [-11,10]) {ellipse(c,x+a,y-1,2.6,2,'#9a9585');}
+      const r=(t*.6+item.id*.2)%1;
+      c.save();c.beginPath();c.ellipse(x+4,y,1+r*7,.5+r*3,0,0,Math.PI*2);
+      c.strokeStyle='rgba(220,245,240,'+(1-r)*.6+')';c.lineWidth=.7;c.stroke();c.restore();
+      const dx=Math.sin(t*.5+item.id)*6,dy=Math.cos(t*.5+item.id)*2;
+      ellipse(c,x+dx,y-2+dy,3.2,2,'#f7f1dc');ellipse(c,x+dx+2,y-4+dy,1.6,1.6,'#f7f1dc');
+      rect(c,x+dx+3,y-4.4+dy,2,1,'#e99a3a');rect(c,x+dx+2,y-4.8+dy,.8,.8,'#222');
+      ellipse(c,x-6,y+1,2.6,1.3,'#5f9447');ellipse(c,x-6,y,1,1,'#f3c5bf');
+      return;
+    }
   }
 }
 
@@ -4488,7 +4650,7 @@ $('cropGuide').innerHTML=CROP_IDS.map(id=>{
     '</small></div><span class="crop-value" title="Venda por unidade">'+money(crop.sell)+'</span></div>';
 }).join('');
 $('hotbar').innerHTML=ITEMS.map(([item,name],index)=>
-  '<button class="slot" data-index="'+index+'" aria-pressed="false"><kbd>'+(index+1)+'</kbd><span class="slot-count"></span>'+
+  '<button class="slot" data-index="'+index+'" aria-pressed="false"><kbd>'+(SLOT_KEYS[index]??'')+'</kbd><span class="slot-count"></span>'+
   '<canvas width="16" height="16" class="slot-icon" data-icon="'+item+'" aria-hidden="true"></canvas><span class="slot-name">'+name+'</span></button>'
 ).join('');
 document.querySelectorAll('[data-icon]').forEach(icon=>paintIcon(icon,icon.dataset.icon));
@@ -4551,8 +4713,8 @@ window.addEventListener('keydown',event=>{
       if(pendingPlan&&state.scene==='farm') applyBlueprint(facingTile());
       else act(facingTile());
     }
-  } else if(/^[1-9]$/.test(key) && !event.repeat) {
-    select(Number(key)-1);
+  } else if(SLOT_KEYS.indexOf(key)>=0 && SLOT_KEYS.indexOf(key)<ITEMS.length && !event.repeat) {
+    select(SLOT_KEYS.indexOf(key));
     canvas.focus({preventScroll:true});
   }
 });
